@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health ML Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="container">
+    <h1>Health ML Dashboard</h1>
+    <p class="subtitle">So sánh 5 thuật toán ML | Xử lý mất cân bằng SMOTE | 3 bộ dữ liệu Kaggle | Lớp Trí Tuệ Nhân Tạo | </p>
+
+    <!-- Nav -->
+    <div class="nav">
+        <a href="/" class="active">Trang chủ</a>
+        <a href="/diabetes">Tiểu Đường</a>
+        <a href="/heart">Tim Mạch</a>
+        <a href="/chronic">Thận Mạn</a>
+        <a href="/imbalance">Mất Cân Bằng</a>
+    </div>
+
+    <h2 class="section-title">Chọn bộ dữ liệu để xem chi tiết</h2>
+
+    <div class="grid-3" style="margin-bottom: 20px;">
+        {% for key, s in summaries.items() %}
+        <a class="ds-card" href="/{{ key }}">
+            {% if key == "diabetes" %}
+            <div class="ds-icon">🩸</div>
+            {% elif key == "heart" %}
+            <div class="ds-icon">❤️</div>
+            {% elif key == "chronic" %}
+            <div class="ds-icon">🫘</div>
+            {% endif %}
+            <div class="ds-name">{{ s.dataset.name }}</div>
+            <div class="ds-desc">
+                {{ s.dataset.n_features }} đặc trưng | {{ s.dataset.n_total }} mẫu
+                {% if s.dataset.is_imbalanced %}| <span class="badge badge-warn">MẤT CÂN BẰNG</span>{% endif %}
+            </div>
+            <div class="ds-meta">
+                <span>Khỏe: <strong>{{ s.dataset.n_healthy }}</strong></span>
+                <span>Bệnh: <strong>{{ s.dataset.n_disease }}</strong></span>
+                <span>Tỷ lệ: <strong>{{ s.dataset.ratio }}</strong></span>
+            </div>
+        </a>
+        {% endfor %}
+    </div>
+
+    <div class="card">
+        <h2><span class="icon">📋</span> Tổng quan hệ thống</h2>
+        <div class="grid-3">
+            <div>
+                <h3 style="font-size:0.95rem; color:var(--accent); margin-bottom:8px;">3 Bộ dữ liệu</h3>
+                <ul style="padding-left:18px; font-size:0.85rem; color:var(--text-dim); line-height:1.8;">
+                    <li><strong>Tiểu Đường</strong> — PIMA Indian (8 đặc trưng)</li>
+                    <li><strong>Tim Mạch</strong> — UCI Cleveland (13 đặc trưng)</li>
+                    <li><strong>Thận Mạn Tính</strong> — UCI CKD (24 đặc trưng)</li>
+                </ul>
+            </div>
+            <div>
+                <h3 style="font-size:0.95rem; color:var(--accent); margin-bottom:8px;">5 Thuật toán ML</h3>
+                <ul style="padding-left:18px; font-size:0.85rem; color:var(--text-dim); line-height:1.8;">
+                    <li>SVM (RBF Kernel)</li>
+                    <li>KNN (K=7)</li>
+                    <li>Decision Tree (max_depth=10)</li>
+                    <li>Random Forest (300 cây)</li>
+                    <li>XGBoost (300 estimators)</li>
+                </ul>
+            </div>
+            <div>
+                <h3 style="font-size:0.95rem; color:var(--accent); margin-bottom:8px;">Xử lý mất cân bằng</h3>
+                <ul style="padding-left:18px; font-size:0.85rem; color:var(--text-dim); line-height:1.8;">
+                    <li><strong>SMOTE</strong> — Tăng mẫu tổng hợp lớp thiểu số</li>
+                    <li>Áp dụng trong imblearn.Pipeline (chống leakage)</li>
+                    <li>5-Fold Stratified Cross-Validation</li>
+                    <li>Metrics: Accuracy, Precision, Recall, F1, ROC-AUC</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2><span class="icon">👥</span> Nhóm nghiên cứu</h2>
+        <p style="color:var(--text-dim); font-size:0.85rem; margin-bottom:8px;">Lớp: <strong style="color:var(--accent);">Trí Tuệ Nhân Tạo</strong></p>
+        <div class="feat-grid">
+            <div class="feat-item"><span class="fname">1. Lê Anh Quan Trường</span></div>
+            <div class="feat-item"><span class="fname">2. Ngô Tùng Anh Tú</span></div>
+            <div class="feat-item"><span class="fname">3. Nguyễn Trương Anh Tú</span></div>
+            <div class="feat-item"><span class="fname">4. Trần Ngọc Trung</span></div>
+            <div class="feat-item"><span class="fname">5. Trần Minh Đức</span></div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

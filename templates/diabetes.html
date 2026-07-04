@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bệnh Tiểu Đường — ML Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+</head>
+<body>
+<div class="container">
+    <h1>🩸 Bệnh Tiểu Đường — ML Dashboard</h1>
+    <p class="subtitle">PIMA Indian Diabetes | 5 thuật toán ML | SMOTE | Lớp Trí Tuệ Nhân Tạo | </p>
+
+    <!-- Nav -->
+    <div class="nav">
+        <a href="/">← Trang chủ</a>
+        <a href="/diabetes" class="active">Tiểu Đường</a>
+        <a href="/heart">Tim Mạch</a>
+        <a href="/chronic">Thận Mạn</a>
+        <a href="/imbalance">Mất Cân Bằng</a>
+    </div>
+    <div class="nav-sections">
+        <a href="#overview">Tổng quan</a>
+        <a href="#imbalance">Cân bằng</a>
+        <a href="#features">Đặc trưng</a>
+        <a href="#correlation">Tương quan</a>
+        <a href="#eda">EDA</a>
+        <a href="#cv">Cross-Val</a>
+        <a href="#evaluation">Đánh giá</a>
+        <a href="#confusion">Confusion Matrix</a>
+        <a href="#roc">ROC Curves</a>
+        <a href="#predict">Dự đoán</a>
+    </div>
+
+    <!-- Overview -->
+    <div id="overview">
+        <div class="stats-grid">
+            <div class="stat"><div class="num">{{ summary.dataset.n_total }}</div><div class="label">Tổng bản ghi</div></div>
+            <div class="stat"><div class="num danger">{{ summary.dataset.n_disease }}</div><div class="label">Mắc bệnh</div></div>
+            <div class="stat"><div class="num success">{{ summary.dataset.n_healthy }}</div><div class="label">Khỏe</div></div>
+            <div class="stat"><div class="num">{{ summary.dataset.n_features }}</div><div class="label">Đặc trưng</div></div>
+            <div class="stat"><div class="num warning">5</div><div class="label">Thuật toán</div></div>
+            <div class="stat"><div class="num {{ 'danger' if summary.dataset.is_imbalanced else 'success' }}">{{ summary.dataset.ratio }}</div><div class="label">Tỷ lệ cân bằng</div></div>
+        </div>
+
+        <div class="card">
+            <h2><span class="icon">📊</span> Thông tin Dataset</h2>
+            <div class="grid-2">
+                <div>
+                    <table>
+                        <tr><td>Dataset</td><td>PIMA Indian Diabetes</td></tr>
+                        <tr><td>Tổng bản ghi</td><td>{{ summary.dataset.n_total }}</td></tr>
+                        <tr><td>Số đặc trưng</td><td>{{ summary.dataset.n_features }}</td></tr>
+                        <tr><td>Cân bằng</td><td>{% if summary.dataset.is_imbalanced %}<span class="badge badge-danger">MẤT CÂN BẰNG</span>{% else %}<span class="badge badge-ok">Khá cân bằng</span>{% endif %}</td></tr>
+                        <tr><td>Xử lý</td><td><span class="badge badge-ok">SMOTE</span></td></tr>
+                    </table>
+                </div>
+                <div>
+                    <p style="color:var(--text-dim); font-size:0.85rem; margin-bottom:8px;">Phân bố nhãn:</p>
+                    {% set n_h = summary.dataset.n_healthy %}
+                    {% set n_d = summary.dataset.n_disease %}
+                    {% set total = n_h + n_d %}
+                    <div class="bar-container">
+                        <div class="bar-healthy" style="width: {{ (n_h/total*100)|round }}%;">Khỏe: {{ n_h }} ({{ (n_h/total*100)|round(1) }}%)</div>
+                        <div class="bar-disease" style="width: {{ (n_d/total*100)|round }}%;">Bệnh: {{ n_d }} ({{ (n_d/total*100)|round(1) }}%)</div>
+                    </div>
+                    <p style="color:var(--text-dim); font-size:0.82rem; margin-top:10px;">SMOTE tạo mẫu tổng hợp cho lớp thiểu số bằng nội suy giữa các hàng xóm gần nhất (k=5).</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Imbalance -->
+    <div id="imbalance" class="card">
+        <h2><span class="icon">⚖️</span> Chi tiết xử lý mất cân bằng</h2>
+        <div class="grid-3">
+            <div>
+                <p style="color:var(--text-dim); font-size:0.82rem; margin-bottom:8px;">Trước SMOTE:</p>
+                <table>
+                    <tr><th>Nhãn</th><th>Số mẫu</th></tr>
+                    <tr><td>Khỏe (0)</td><td>{{ summary.imbalance_handling.before_smote["0"] }}</td></tr>
+                    <tr><td>Bệnh (1)</td><td>{{ summary.imbalance_handling.before_smote["1"] }}</td></tr>
+                </table>
+            </div>
+            <div>
+                <p style="color:var(--text-dim); font-size:0.82rem; margin-bottom:8px;">Pipeline:</p>
+                <div style="padding:14px; background:var(--surface2); border-radius:8px; font-size:0.82rem;">
+                    SMOTE → StandardScaler → Classifier<br><br>
+                    SMOTE chỉ chạy trong fold train, không chạm fold test → chống data leakage.
+                </div>
+            </div>
+            <div>
+                <p style="color:var(--text-dim); font-size:0.82rem; margin-bottom:8px;">Mức độ mất cân bằng:</p>
+                <div style="padding:14px; background:var(--surface2); border-radius:8px;">
+                    <p>Tỷ lệ min/max: <strong>{{ summary.dataset.ratio }}</strong></p>
+                    <div style="height:14px; border-radius:4px; background:var(--surface2); overflow:hidden;">
+                        <div style="height:100%; width:{{ (summary.dataset.ratio*100)|round }}%; background:{% if summary.dataset.is_imbalanced %}var(--danger){% else %}var(--success){% endif %}; border-radius:4px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features -->
+    <div id="features" class="card">
+        <h2><span class="icon">🔬</span> Mô tả {{ summary.dataset.n_features }} đặc trưng</h2>
+        <div class="feat-grid">
+            {% for feat, desc in summary.dataset.feature_descriptions.items() %}
+            <div class="feat-item"><span class="fname">{{ feat }}</span><br><span class="fdesc">{{ desc }}</span></div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Correlation -->
+    <div id="correlation" class="card">
+        <h2><span class="icon">🔗</span> Tương quan đặc trưng vs nhãn (target)</h2>
+        {% for feat, val in summary.feature_target_correlation | dictsort(by='value', reverse=True) %}
+        <div class="corr-row">
+            <span class="cname">{{ feat }}</span>
+            <div class="cbar"><div class="corr-bar-fill" style="width:{{ (val|abs * 100)|round }}%; background: {% if val > 0 %}var(--danger){% else %}var(--accent){% endif %};"></div></div>
+            <span class="cval" style="color: {% if val|abs > 0.4 %}var(--accent){% else %}var(--text-dim){% endif %};">{{ "%.3f"|format(val) }}</span>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- EDA Plots -->
+    <div id="eda" class="card">
+        <h2><span class="icon">📈</span> EDA — Phân tích khám phá dữ liệu</h2>
+        <div class="grid-2">
+            <div>
+                <img class="plot-img" src="/plots/diabetes/01_distribution_corr.png" alt="Distribution">
+                <p class="plot-caption">Phân bố nhãn + Correlation Heatmap</p>
+            </div>
+            <div>
+                <img class="plot-img" src="/plots/diabetes/02_feature_distributions.png" alt="Feature Distributions">
+                <p class="plot-caption">Phân bố đặc trưng theo nhãn</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CV Results -->
+    <div id="cv" class="card">
+        <h2><span class="icon">🎯</span> Kết quả 5-Fold Cross-Validation (SMOTE trong pipeline)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Mô hình</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1</th><th>ROC-AUC</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set ranked = summary.cv_results | sort(attribute='f1 (mean)', reverse=True) %}
+                {% for row in ranked %}
+                <tr class="{{ 'best' if loop.first }}">
+                    <td>{{ row["Model"] }}</td>
+                    <td>{{ "%.4f"|format(row["accuracy (mean)"]) }} ± {{ "%.4f"|format(row["accuracy (std)"]) }}</td>
+                    <td>{{ "%.4f"|format(row["precision (mean)"]) }} ± {{ "%.4f"|format(row["precision (std)"]) }}</td>
+                    <td>{{ "%.4f"|format(row["recall (mean)"]) }} ± {{ "%.4f"|format(row["recall (std)"]) }}</td>
+                    <td>{{ "%.4f"|format(row["f1 (mean)"]) }} ± {{ "%.4f"|format(row["f1 (std)"]) }}</td>
+                    <td>{{ "%.4f"|format(row["roc_auc (mean)"]) }} ± {{ "%.4f"|format(row["roc_auc (std)"]) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Evaluation Metrics -->
+    <div id="evaluation" class="card">
+        <h2><span class="icon">🏁</span> Evaluation Metrics — Test Set (80/20 split)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Mô hình</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-Score</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set best_model = summary.test_metrics.items() | sort(attribute='1.f1', reverse=True) %}
+                {% for name, m in best_model %}
+                <tr class="{{ 'best' if loop.first }}">
+                    <td>{{ name }}</td>
+                    <td>{{ "%.4f"|format(m.accuracy) }}</td>
+                    <td>{{ "%.4f"|format(m.precision) }}</td>
+                    <td>{{ "%.4f"|format(m.recall) }}</td>
+                    <td>{{ "%.4f"|format(m.f1) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Confusion Matrices -->
+    <div id="confusion" class="card">
+        <h2><span class="icon">🔲</span> Confusion Matrices — 5 mô hình</h2>
+        <div class="grid-5">
+            {% for name, cm in summary.confusion_matrices.items() %}
+            <div>
+                <p style="text-align:center; font-weight:700; margin-bottom:6px; font-size:0.82rem;">{{ name }}</p>
+                <div class="cm-mini">
+                    <div class="cm-cell cm-tn">{{ cm[0][0] }}<br><small>Âm tính đúng</small></div>
+                    <div class="cm-cell cm-fp">{{ cm[0][1] }}<br><small>Dương tính sai</small></div>
+                    <div class="cm-cell cm-fn">{{ cm[1][0] }}<br><small>Âm tính sai</small></div>
+                    <div class="cm-cell cm-tp">{{ cm[1][1] }}<br><small>Dương tính đúng</small></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div style="margin-top:16px;">
+            <img class="plot-img" src="/plots/diabetes/03_confusion_matrices.png" alt="Confusion Matrices">
+            <p class="plot-caption">Confusion Matrices — 5 mô hình (ảnh tĩnh)</p>
+        </div>
+    </div>
+
+    <!-- ROC Curves -->
+    <div id="roc" class="card">
+        <h2><span class="icon">📉</span> ROC Curves (Tương tác)</h2>
+        <div id="roc-plot" style="height:450px;"></div>
+        <div style="margin-top:16px;">
+            <img class="plot-img" src="/plots/diabetes/04_roc_curves.png" alt="ROC Curves (static)">
+            <p class="plot-caption">ROC Curves (ảnh tĩnh)</p>
+        </div>
+    </div>
+
+    <!-- Predict -->
+    <div id="predict" class="card">
+        <h2><span class="icon">🩺</span> Dự đoán bệnh — Nhập thông tin bệnh nhân</h2>
+        <p style="color:var(--text-dim); font-size:0.82rem; margin-bottom:14px;">Nhập {{ summary.dataset.n_features }} đặc trưng, 5 mô hình sẽ chẩn đoán cùng lúc + ensemble vote.</p>
+        <form class="pred-form" id="predForm">
+            {% for feat, desc in summary.dataset.feature_descriptions.items() %}
+            <div class="pred-field">
+                <label>{{ feat }} — {{ desc }}</label>
+                <input type="number" name="{{ feat }}" value="{% if feat == 'Pregnancies' %}6{% elif feat == 'Glucose' %}148{% elif feat == 'BloodPressure' %}72{% elif feat == 'SkinThickness' %}35{% elif feat == 'Insulin' %}0{% elif feat == 'BMI' %}33.6{% elif feat == 'DiabetesPedigreeFunction' %}0.627{% elif feat == 'Age' %}50{% else %}0{% endif %}" step="0.01">
+            </div>
+            {% endfor %}
+            <button type="submit" class="btn-predict" id="btnPredict">Dự đoán ngay </button>
+        </form>
+        <div class="pred-result" id="predResult">
+            <h3 style="margin-bottom:12px; color:var(--accent);">Kết quả dự đoán</h3>
+            <div id="predModelList"></div>
+            <div class="ensemble-box" id="ensembleBox"></div>
+        </div>
+    </div>
+
+    <p style="text-align:center; color:var(--text-dim); margin-top:30px; font-size:0.8rem;">
+        Bệnh Tiểu Đường ML Dashboard — PIMA Indian | SMOTE | 5 thuật toán | Lớp Trí Tuệ Nhân Tạo | 
+    </p>
+</div>
+
+<script>
+const rocData = JSON.parse('{{ summary.roc_data | tojson }}');
+const rocTraces = Object.entries(rocData).map(([name, d]) => ({
+    x: d.fpr, y: d.tpr, mode: "lines", name: `${name} (AUC=${d.auc})`, line: { width: 2 },
+}));
+rocTraces.push({ x: [0,1], y: [0,1], mode: "lines", name: "Random", line: { dash: "dash", color: "#666" } });
+Plotly.newPlot("roc-plot", rocTraces, {
+    title: "ROC Curves — Bệnh Tiểu Đường (5 mô hình)", xaxis: { title: "Tỷ lệ Dương tính Sai" },
+    yaxis: { title: "Tỷ lệ Dương tính Đúng" },
+    paper_bgcolor: "#1e293b", plot_bgcolor: "#1e293b",
+    font: { color: "#e2e8f0", size: 12 }, legend: { x: 0.4, y: 0.1, font: { size: 10 } },
+    margin: { l: 60, r: 20, t: 40, b: 40 },
+});
+
+const form = document.getElementById("predForm");
+const btn = document.getElementById("btnPredict");
+const result = document.getElementById("predResult");
+const modelList = document.getElementById("predModelList");
+const ensembleBox = document.getElementById("ensembleBox");
+form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Đang dự đoán...';
+    const formData = {};
+    new FormData(form).forEach((v, k) => formData[k] = parseFloat(v));
+    try {
+        const resp = await fetch("/api/predict/diabetes", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(formData),
+        });
+        const data = await resp.json();
+        if (data.error) { alert("Lỗi: " + data.error); return; }
+        modelList.innerHTML = "";
+        for (const [name, r] of Object.entries(data.models)) {
+            const row = document.createElement("div");
+            row.className = "pred-model-row";
+            const probaStr = r.probability !== null ? ` | Xác suất bệnh = ${(r.probability*100).toFixed(1)}%` : "";
+            row.innerHTML = `<span>${name}${probaStr}</span><span class="pred-pill ${r.prediction === 1 ? 'disease' : 'healthy'}">${r.prediction === 1 ? 'Bệnh' : 'Khỏe'}</span>`;
+            modelList.appendChild(row);
+        }
+        const isDisease = data.ensemble_vote === 1;
+        ensembleBox.className = `ensemble-box ${isDisease ? 'disease' : 'healthy'}`;
+        ensembleBox.textContent = `Bình chọn tập hợp (${data.n_disease_votes}/5): ${isDisease ? 'CÓ nguy cơ bệnh' : 'KHÔNG phát hiện bệnh'}`;
+        result.classList.add("show");
+    } catch (err) { alert("Lỗi kết nối: " + err.message); }
+    finally { btn.disabled = false; btn.textContent = "Dự đoán ngay "; }
+});
+</script>
+</body>
+</html>

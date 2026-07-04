@@ -1,0 +1,338 @@
+{
+  "dataset": {
+    "name": "Bệnh Thận Mạn Tính (CKD)",
+    "source": "Kaggle",
+    "n_total": 203,
+    "n_disease": 79,
+    "n_healthy": 124,
+    "ratio": 0.637,
+    "is_imbalanced": true,
+    "n_features": 24,
+    "features": [
+      "age",
+      "bp",
+      "sg",
+      "al",
+      "su",
+      "rbc",
+      "pc",
+      "pcc",
+      "ba",
+      "bgr",
+      "bu",
+      "sc",
+      "sod",
+      "pot",
+      "hemo",
+      "pcv",
+      "wc",
+      "rc",
+      "htn",
+      "dm",
+      "cad",
+      "appet",
+      "pe",
+      "ane"
+    ],
+    "feature_descriptions": {
+      "age": "Tuổi",
+      "bp": "Huyết áp (mm Hg)",
+      "sg": "Tỷ trọng nước tiểu",
+      "al": "Albumin (0-5)",
+      "su": "Đường (0-5)",
+      "rbc": "Hồng cầu (bình thường=0/bất thường=1)",
+      "pc": "Đúc hồng cầu (bình thường=0/bất thường=1)",
+      "pcc": "Đúc bạch cầu (không có=0/có=1)",
+      "ba": "Vi khuẩn (không có=0/có=1)",
+      "bgr": "Glucose máu (mg/dL)",
+      "bu": "Urea máu (mg/dL)",
+      "sc": "Creatinine huyết thanh (mg/dL)",
+      "sod": "Natri (mEq/L)",
+      "pot": "Kali (mEq/L)",
+      "hemo": "Hemoglobin (g/dL)",
+      "pcv": "Thể tích hồng cầu (%)",
+      "wc": "Bạch cầu (/cumm)",
+      "rc": "Hồng cầu (/cumm)",
+      "htn": "Tăng huyết áp (không=0/có=1)",
+      "dm": "Tiểu đường (không=0/có=1)",
+      "cad": "Bệnh động mạch vành (không=0/có=1)",
+      "appet": "Thèm ăn (kém=0/tốt=1)",
+      "pe": "Phù chân (không=0/có=1)",
+      "ane": "Thiếu máu (không=0/có=1)"
+    }
+  },
+  "imbalance_handling": {
+    "method": "SMOTE",
+    "description": "Synthetic Minority Over-sampling Technique - tao mau tong hop cho lop thieu so",
+    "before_smote": {
+      "0": 124,
+      "1": 79
+    }
+  },
+  "cv_results": [
+    {
+      "Model": "SVM",
+      "accuracy (mean)": 0.9851,
+      "accuracy (std)": 0.0199,
+      "precision (mean)": 0.966,
+      "precision (std)": 0.0448,
+      "recall (mean)": 1.0,
+      "recall (std)": 0.0,
+      "f1 (mean)": 0.9822,
+      "f1 (std)": 0.0236,
+      "roc_auc (mean)": 0.9969,
+      "roc_auc (std)": 0.0063
+    },
+    {
+      "Model": "KNN",
+      "accuracy (mean)": 0.9457,
+      "accuracy (std)": 0.0186,
+      "precision (mean)": 0.9404,
+      "precision (std)": 0.0526,
+      "recall (mean)": 0.9233,
+      "recall (std)": 0.0283,
+      "f1 (mean)": 0.9304,
+      "f1 (std)": 0.0217,
+      "roc_auc (mean)": 0.987,
+      "roc_auc (std)": 0.0136
+    },
+    {
+      "Model": "Decision Tree",
+      "accuracy (mean)": 0.9704,
+      "accuracy (std)": 0.0185,
+      "precision (mean)": 0.9875,
+      "precision (std)": 0.025,
+      "recall (mean)": 0.9367,
+      "recall (std)": 0.0396,
+      "f1 (mean)": 0.9608,
+      "f1 (std)": 0.0241,
+      "roc_auc (mean)": 0.9642,
+      "roc_auc (std)": 0.0214
+    },
+    {
+      "Model": "Random Forest",
+      "accuracy (mean)": 1.0,
+      "accuracy (std)": 0.0,
+      "precision (mean)": 1.0,
+      "precision (std)": 0.0,
+      "recall (mean)": 1.0,
+      "recall (std)": 0.0,
+      "f1 (mean)": 1.0,
+      "f1 (std)": 0.0,
+      "roc_auc (mean)": 1.0,
+      "roc_auc (std)": 0.0
+    },
+    {
+      "Model": "XGBoost",
+      "accuracy (mean)": 0.9852,
+      "accuracy (std)": 0.0121,
+      "precision (mean)": 1.0,
+      "precision (std)": 0.0,
+      "recall (mean)": 0.9617,
+      "recall (std)": 0.0313,
+      "f1 (mean)": 0.9802,
+      "f1 (std)": 0.0162,
+      "roc_auc (mean)": 1.0,
+      "roc_auc (std)": 0.0
+    }
+  ],
+  "test_metrics": {
+    "SVM": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "KNN": {
+      "accuracy": 0.9512,
+      "precision": 0.9548,
+      "recall": 0.9512,
+      "f1": 0.9505
+    },
+    "Decision Tree": {
+      "accuracy": 0.9512,
+      "precision": 0.9548,
+      "recall": 0.9512,
+      "f1": 0.9505
+    },
+    "Random Forest": {
+      "accuracy": 1.0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    },
+    "XGBoost": {
+      "accuracy": 0.9512,
+      "precision": 0.9548,
+      "recall": 0.9512,
+      "f1": 0.9505
+    }
+  },
+  "confusion_matrices": {
+    "SVM": [
+      [
+        25,
+        0
+      ],
+      [
+        0,
+        16
+      ]
+    ],
+    "KNN": [
+      [
+        25,
+        0
+      ],
+      [
+        2,
+        14
+      ]
+    ],
+    "Decision Tree": [
+      [
+        25,
+        0
+      ],
+      [
+        2,
+        14
+      ]
+    ],
+    "Random Forest": [
+      [
+        25,
+        0
+      ],
+      [
+        0,
+        16
+      ]
+    ],
+    "XGBoost": [
+      [
+        25,
+        0
+      ],
+      [
+        2,
+        14
+      ]
+    ]
+  },
+  "roc_data": {
+    "SVM": {
+      "fpr": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "tpr": [
+        0.0,
+        0.0625,
+        1.0,
+        1.0
+      ],
+      "auc": 1.0
+    },
+    "KNN": {
+      "fpr": [
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ],
+      "tpr": [
+        0.0,
+        0.875,
+        1.0,
+        1.0
+      ],
+      "auc": 1.0
+    },
+    "Decision Tree": {
+      "fpr": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "tpr": [
+        0.0,
+        0.875,
+        1.0
+      ],
+      "auc": 0.9375
+    },
+    "Random Forest": {
+      "fpr": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.2,
+        1.0
+      ],
+      "tpr": [
+        0.0,
+        0.5,
+        0.8125,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "auc": 1.0
+    },
+    "XGBoost": {
+      "fpr": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.28,
+        0.44,
+        0.56,
+        1.0
+      ],
+      "tpr": [
+        0.0,
+        0.5625,
+        0.75,
+        0.875,
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ],
+      "auc": 1.0
+    }
+  },
+  "feature_target_correlation": {
+    "age": 0.361,
+    "bp": 0.387,
+    "sg": -0.779,
+    "al": 0.76,
+    "su": 0.465,
+    "rbc": 0.128,
+    "pc": -0.451,
+    "pcc": 0.28,
+    "ba": 0.208,
+    "bgr": 0.516,
+    "bu": 0.554,
+    "sc": 0.588,
+    "sod": -0.557,
+    "pot": 0.099,
+    "hemo": -0.815,
+    "pcv": -0.806,
+    "wc": 0.355,
+    "rc": -0.712,
+    "htn": 0.721,
+    "dm": 0.651,
+    "cad": 0.252,
+    "appet": 0.437,
+    "pe": 0.437,
+    "ane": 0.367
+  }
+}

@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Xử Lý Mất Cân Bằng Dữ Liệu — ML Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+    <style>
+        .hero { text-align: center; padding: 40px 0 30px; }
+        .hero h1 { font-size: 2.4rem; margin-bottom: 8px; }
+        .hero p { color: var(--text-dim); font-size: 1rem; max-width: 700px; margin: 0 auto; }
+        .section-intro { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 20px; }
+        .section-intro h2 { font-size: 1.3rem; color: var(--accent); margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+        .section-intro p { color: var(--text-dim); font-size: 0.9rem; line-height: 1.8; margin-bottom: 10px; }
+        .method-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+        @media (max-width: 900px) { .method-detail { grid-template-columns: 1fr; } }
+        .method-box { background: var(--surface2); border-radius: 10px; padding: 18px; border-left: 3px solid var(--accent); }
+        .method-box h3 { font-size: 0.95rem; color: var(--accent); margin-bottom: 8px; }
+        .method-box p { font-size: 0.82rem; color: var(--text-dim); line-height: 1.7; }
+        .method-box .pros { color: var(--success); font-size: 0.8rem; margin-top: 6px; }
+        .method-box .cons { color: var(--danger); font-size: 0.8rem; margin-top: 4px; }
+        .compare-table th { position: sticky; top: 0; background: var(--surface); }
+        .dataset-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+        .dataset-tabs button { padding: 10px 20px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text-dim); font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: all 0.2s; }
+        .dataset-tabs button:hover { border-color: var(--accent); color: var(--accent); }
+        .dataset-tabs button.active { border-color: var(--accent); color: var(--accent); background: rgba(56,189,248,0.1); }
+        .flow-diagram { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 20px; background: var(--surface2); border-radius: 10px; margin: 16px 0; flex-wrap: wrap; }
+        .flow-step { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; text-align: center; min-width: 130px; }
+        .flow-step .step-icon { font-size: 1.5rem; margin-bottom: 4px; }
+        .flow-step .step-name { font-size: 0.82rem; font-weight: 700; color: var(--accent); }
+        .flow-step .step-desc { font-size: 0.72rem; color: var(--text-dim); margin-top: 2px; }
+        .flow-arrow { font-size: 1.5rem; color: var(--accent); }
+        .alert-info { background: rgba(56,189,248,0.08); border: 1px solid rgba(56,189,248,0.3); border-radius: 10px; padding: 16px; margin: 16px 0; }
+        .alert-info h4 { color: var(--accent); font-size: 0.9rem; margin-bottom: 6px; }
+        .alert-info p { font-size: 0.82rem; color: var(--text-dim); }
+        .formula-block { background: #0d1117; border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px; font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 0.82rem; color: #c9d1d9; margin: 10px 0; text-align: center; line-height: 1.8; }
+        .metric-highlight { display: inline-block; padding: 4px 12px; border-radius: 20px; font-weight: 700; font-size: 0.8rem; }
+        .metric-up { background: rgba(74,222,128,0.15); color: var(--success); }
+        .metric-down { background: rgba(248,113,113,0.15); color: var(--danger); }
+        .metric-same { background: rgba(251,191,36,0.15); color: var(--warning); }
+        .chart-container { background: var(--surface2); border-radius: 10px; padding: 16px; margin-top: 16px; }
+        .nav-imbalance { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+        .nav-imbalance a { padding: 8px 16px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); color: var(--text-dim); text-decoration: none; font-size: 0.85rem; font-weight: 600; transition: all 0.2s; }
+        .nav-imbalance a:hover { border-color: var(--accent); color: var(--accent); }
+        .nav-imbalance a.active { border-color: var(--accent); color: var(--accent); background: rgba(56,189,248,0.1); }
+        .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+        @media (max-width: 1100px) { .grid-4 { grid-template-columns: repeat(2, 1fr); } }
+        .summary-card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 20px; text-align: center; transition: transform 0.2s, border-color 0.2s; }
+        .summary-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+        .summary-card .ds-label { font-size: 0.82rem; color: var(--text-dim); margin-bottom: 6px; }
+        .summary-card .ds-value { font-size: 2rem; font-weight: 800; }
+        .summary-card .ds-sub { font-size: 0.78rem; color: var(--text-dim); margin-top: 4px; }
+        .improvement-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+        .improvement-row:last-child { border-bottom: none; }
+        .improvement-label { font-size: 0.85rem; color: var(--text-dim); width: 180px; }
+        .improvement-before { font-size: 0.85rem; color: var(--danger); width: 80px; text-align: center; }
+        .improvement-arrow { color: var(--accent); font-size: 1rem; }
+        .improvement-after { font-size: 0.85rem; color: var(--success); width: 80px; text-align: center; }
+        .improvement-delta { font-size: 0.8rem; width: 80px; text-align: center; }
+        .code-python { background: #0d1117; border: 1px solid var(--border); border-radius: 8px; padding: 14px; font-family: 'Cascadia Code', 'Consolas', monospace; font-size: 0.78rem; color: #c9d1d9; overflow-x: auto; white-space: pre; line-height: 1.6; margin: 10px 0; }
+        .code-python .keyword { color: #ff7b72; }
+        .code-python .string { color: #a5d6ff; }
+        .code-python .comment { color: #8b949e; }
+        .code-python .func { color: #d2a8ff; }
+        .toc { background: var(--surface2); border-radius: 10px; padding: 18px; margin-bottom: 24px; }
+        .toc h3 { font-size: 0.95rem; color: var(--accent); margin-bottom: 10px; }
+        .toc ul { list-style: none; }
+        .toc li { padding: 4px 0; }
+        .toc a { color: var(--text-dim); text-decoration: none; font-size: 0.85rem; transition: color 0.2s; }
+        .toc a:hover { color: var(--accent); }
+        .toc a::before { content: "→ "; color: var(--accent); }
+    </style>
+</head>
+<body>
+<div class="container">
+
+    <!-- Hero -->
+    <div class="hero">
+        <h1>Xử Lý Mất Cân Bằng Dữ Liệu</h1>
+        <p>Tổng quan đầy đủ về các phương pháp xử lý mất cân bằng lớp trong Machine Learning — So sánh, đánh giá và áp dụng thực tế trên 3 bộ dữ liệu y tế.</p>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav">
+        <a href="/">← Trang chủ</a>
+        <a href="/diabetes">Tiểu Đường</a>
+        <a href="/heart">Tim Mạch</a>
+        <a href="/chronic">Thận Mạn</a>
+        <a href="/imbalance" class="active">Xử Lý Mất Cân Bằng</a>
+    </div>
+
+    <!-- Table of Contents -->
+    <div class="toc">
+        <h3>Mục Lục</h3>
+        <ul>
+            <li><a href="#overview">1. Tổng quan mất cân bằng trên 3 dataset</a></li>
+            <li><a href="#what-is">2. Mất cân bằng dữ liệu là gì?</a></li>
+            <li><a href="#methods">3. Các phương pháp xử lý mất cân bằng</a></li>
+            <li><a href="#comparison">4. So sánh chi tiết các phương pháp</a></li>
+            <li><a href="#smote-deep">5. SMOTE — Đi sâu vào thuật toán</a></li>
+            <li><a href="#pipeline">6. Pipeline SMOTE trong dự án này</a></li>
+            <li><a href="#results">7. Kết quả thực tế trên 3 dataset</a></li>
+            <li><a href="#charts">8. Biểu đồ so sánh hiệu suất</a></li>
+            <li><a href="#best-practices">9. Best Practices & Lưu ý</a></li>
+            <li><a href="#code">10. Code minh họa Python</a></li>
+        </ul>
+    </div>
+
+    <!-- Section 1: Overview -->
+    <div id="overview" class="section-intro">
+        <h2><span class="icon">📊</span> 1. Tổng quan mất cân bằng trên 3 dataset</h2>
+        <p>Dưới đây là thống kê tỷ lệ lớp của cả 3 bộ dữ liệu được sử dụng trong dự án:</p>
+        <div class="grid-3" style="margin-top:16px;">
+            {% for key, s in summaries.items() %}
+            <div class="summary-card">
+                <div class="ds-label">{{ s.dataset.name }}</div>
+                <div class="ds-value" style="color: {% if s.dataset.is_imbalanced %}var(--danger){% else %}var(--success){% endif %};">{{ s.dataset.ratio }}</div>
+                <div class="ds-sub">Tỷ lệ min/max (lớp thiểu số / lớp đa số)</div>
+                <div style="margin-top:12px;">
+                    <div class="bar-container" style="height:28px;">
+                        <div class="bar-healthy" style="width:{{ (s.dataset.n_healthy / s.dataset.n_total * 100)|round }}%; font-size:0.75rem;">{{ s.dataset.n_healthy }}</div>
+                        <div class="bar-disease" style="width:{{ (s.dataset.n_disease / s.dataset.n_total * 100)|round }}%; font-size:0.75rem;">{{ s.dataset.n_disease }}</div>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:0.72rem; color:var(--text-dim); margin-top:4px;">
+                        <span>Khỏe: {{ s.dataset.n_healthy }} ({{ (s.dataset.n_healthy / s.dataset.n_total * 100)|round(1) }}%)</span>
+                        <span>Bệnh: {{ s.dataset.n_disease }} ({{ (s.dataset.n_disease / s.dataset.n_total * 100)|round(1) }}%)</span>
+                    </div>
+                </div>
+                <div style="margin-top:10px;">
+                    {% if s.dataset.is_imbalanced %}
+                    <span class="badge badge-danger">MẤT CÂN BẰNG</span>
+                    {% else %}
+                    <span class="badge badge-ok">KHÁ CÂN BẰNG</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Section 2: What is Imbalanced Data -->
+    <div id="what-is" class="section-intro">
+        <h2><span class="icon">❓</span> 2. Mất cân bằng dữ liệu là gì?</h2>
+        <p>Mất cân bằng dữ liệu (Imbalanced Data) xảy ra khi <strong>số lượng mẫu ở các lớp khác nhau trong tập dữ liệu huấn luyện là không đồng đều</strong>. Trong bài toán phân loại nhị phân, lớp đa số (majority class) chiếm tỷ lệ lớn hơn đáng kể so với lớp thiểu số (minority class).</p>
+
+        <div class="alert-info" style="margin-top:16px;">
+            <h4>Ví dụ thực tế</h4>
+            <p>Trong bộ dữ liệu Tiểu Đường (PIMA Indian): 500 người khỏe mạnh (65.1%) vs 268 người mắc bệnh (34.9%). Nếu mô hình luôn dự đoán "Khỏe" thì vẫn đạt accuracy 65.1% — nhưng <strong>không phát hiện được bệnh nhân nào</strong>!</p>
+        </div>
+
+        <p style="margin-top:12px;"><strong>Tại sao mất cân bằng dữ liệu là vấn đề lớn?</strong></p>
+        <div class="grid-2" style="margin-top:12px;">
+            <div class="method-box" style="border-left-color: var(--danger);">
+                <h3 style="color: var(--danger);">Hậu quả</h3>
+                <div class="pros" style="color: var(--danger);">
+                    • Mô hình thiên vị (biased) về lớp đa số<br>
+                    • Recall/Rate phát hiện bệnh rất thấp<br>
+                    • Accuracy cao nhưng F1/ROC-AUC thấp<br>
+                    • Bỏ sót nhiều ca bệnh thực tế
+                </div>
+            </div>
+            <div class="method-box" style="border-left-color: var(--success);">
+                <h3 style="color: var(--success);">Mục tiêu xử lý</h3>
+                <div class="pros">
+                    • Cân bằng tỷ lệ giữa các lớp<br>
+                    • Tăng Recall (phát hiện bệnh nhân)<br>
+                    • Cải thiện F1-Score và ROC-AUC<br>
+                    • Giữ hoặc cải thiện Accuracy
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 3: Methods -->
+    <div id="methods" class="section-intro">
+        <h2><span class="icon">🛠️</span> 3. Các phương pháp xử lý mất cân bằng</h2>
+        <p>Có 3 nhóm phương pháp chính: <strong>Resampling</strong> (tái sampling), <strong>Cost-sensitive</strong> (phân bổ chi phí), và <strong>Algorithm-level</strong> (cấp thuật toán).</p>
+
+        <h3 style="color: var(--accent); font-size: 1rem; margin: 20px 0 12px;">Nhóm 1: Resampling (Tái sampling)</h3>
+        <div class="method-detail">
+            <div class="method-box">
+                <div class="mhead">
+                    <h3>Random Over-Sampling</h3>
+                    <span class="mtag resample">Resampling</span>
+                </div>
+                <p>Sao chép ngẫu nhiên các mẫu từ lớp thiểu số cho đến khi cân bằng với lớp đa số.</p>
+                <div class="pros">+ Đơn giản, dễ triển khai<br>+ Không mất thông tin</div>
+                <div class="cons">- Dễ bị overfitting (trùng lặp mẫu)<br>- Tăng kích thước tập dữ liệu</div>
+            </div>
+            <div class="method-box">
+                <div class="mhead">
+                    <h3>Random Under-Sampling</h3>
+                    <span class="mtag resample">Resampling</span>
+                </div>
+                <p>Xóa ngẫu nhiên các mẫu từ lớp đa số cho đến khi cân bằng với lớp thiểu số.</p>
+                <div class="pros">+ Giảm thời gian huấn luyện<br>+ Đơn giản</div>
+                <div class="cons">- Mất thông tin quan trọng<br>- Có thể bỏ qua mẫu quan trọng</div>
+            </div>
+            <div class="method-box" style="border-left-color: var(--accent2);">
+                <div class="mhead">
+                    <h3>SMOTE</h3>
+                    <span class="mtag resample">Resampling</span>
+                </div>
+                <p>Tạo mẫu tổng hợp bằng cách nội suy giữa k hàng xóm gần nhất của lớp thiểu số.</p>
+                <div class="pros">+ Không trùng lặp mẫu<br>+ Generalization tốt hơn<br>+ Được sử dụng trong dự án này</div>
+                <div class="cons">- Có thể tạo mẫu ngoại lai<br>- Chi phí tính toán cao hơn</div>
+            </div>
+            <div class="method-box" style="border-left-color: var(--accent2);">
+                <div class="mhead">
+                    <h3>ADASYN</h3>
+                    <span class="mtag resample">Resampling</span>
+                </div>
+                <p>Biến thể của SMOTE — tạo nhiều mẫu hơn cho các vùng lớp thiểu số khó phân loại.</p>
+                <div class="pros">+ Tập trung vào vùng khó<br>+ Tự động cân bằng mức độ</div>
+                <div class="cons">- Có thể tạo nhiều noise hơn SMOTE<br>- Phức tạp hơn</div>
+            </div>
+        </div>
+
+        <h3 style="color: var(--accent); font-size: 1rem; margin: 20px 0 12px;">Nhóm 2: Cost-sensitive Learning</h3>
+        <div class="method-detail">
+            <div class="method-box" style="border-left-color: var(--warning);">
+                <div class="mhead">
+                    <h3>Class Weights</h3>
+                    <span class="mtag weight">Weight</span>
+                </div>
+                <p>Gán trọng số cao hơn cho lớp thiểu số trong hàm loss. Sklearn hỗ trợ qua tham số <code>class_weight='balanced'</code>.</p>
+                <div class="pros">+ Không thay đổi dữ liệu<br>+ Dễ áp dụng<br>+ Kết hợp tốt với các phương pháp khác</div>
+                <div class="cons">- Cần tune trọng số<br>- Không phải lúc nào cũng hiệu quả</div>
+            </div>
+            <div class="method-box" style="border-left-color: var(--warning);">
+                <div class="mhead">
+                    <h3>Focal Loss</h3>
+                    <span class="mtag weight">Weight</span>
+                </div>
+                <p>Modifies cross-entropy loss để tập trung vào mẫu khó phân loại. Được dùng nhiều trong Object Detection.</p>
+                <div class="pros">+ Hiệu quả với extreme imbalance<br>+ Tự động focus vào mẫu khó</div>
+                <div class="cons">- Cần implement thủ công<br>- Có超参数 cần tune</div>
+            </div>
+        </div>
+
+        <h3 style="color: var(--accent); font-size: 1rem; margin: 20px 0 12px;">Nhóm 3: Threshold & Ensemble</h3>
+        <div class="method-detail">
+            <div class="method-box" style="border-left-color: var(--danger);">
+                <div class="mhead">
+                    <h3>Threshold Adjustment</h3>
+                    <span class="mtag threshold">Threshold</span>
+                </div>
+                <p>Điều chỉnh ngưỡng phân loại từ mặc định 0.5 xuống thấp hơn (ví dụ 0.3) để tăng Recall.</p>
+                <div class="pros">+ Không thay đổi dữ liệu<br>+ nhanh chóng<br>+ Kết hợp tốt với probability output</div>
+                <div class="cons">- Giảm Precision<br>- Cần chọn threshold phù hợp</div>
+            </div>
+            <div class="method-box" style="border-left-color: var(--warning);">
+                <div class="mhead">
+                    <h3>Ensemble Methods</h3>
+                    <span class="mtag ensemble">Ensemble</span>
+                </div>
+                <p>Kết hợp nhiều mô hình để tăng performance. BalancedRandomForest, EasyEnsemble, RUSBoost.</p>
+                <div class="pros">+ Hiệu quả cao<br>+ Giảm variance<br>+ Robust hơn</div>
+                <div class="cons">- Phức tạp hơn<br>- Chi phí tính toán cao</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 4: Comparison Table -->
+    <div id="comparison" class="card">
+        <h2><span class="icon">📋</span> 4. So sánh chi tiết các phương pháp</h2>
+        <div style="overflow-x:auto;">
+        <table class="compare-table">
+            <thead>
+                <tr>
+                    <th>Phương pháp</th>
+                    <th>Nhóm</th>
+                    <th>Cơ chế</th>
+                    <th>Ưu điểm</th>
+                    <th>Nhược điểm</th>
+                    <th>Overfitting</th>
+                    <th>Mất thông tin</th>
+                    <th>Độ phức tạp</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Random Over-Sampling</strong></td>
+                    <td><span class="mtag resample">Resampling</span></td>
+                    <td>Sao chép mẫu minority</td>
+                    <td>Đơn giản, giữ thông tin</td>
+                    <td>Overfitting, trùng lặp</td>
+                    <td><span class="metric-highlight metric-down">Cao</span></td>
+                    <td><span class="metric-highlight metric-up">Không</span></td>
+                    <td>⭐</td>
+                </tr>
+                <tr>
+                    <td><strong>Random Under-Sampling</strong></td>
+                    <td><span class="mtag resample">Resampling</span></td>
+                    <td>Xóa mẫu majority</td>
+                    <td>Nhanh, giảm overfitting</td>
+                    <td>Mất thông tin</td>
+                    <td><span class="metric-highlight metric-up">Thấp</span></td>
+                    <td><span class="metric-highlight metric-down">Có</span></td>
+                    <td>⭐</td>
+                </tr>
+                <tr class="best">
+                    <td><strong>SMOTE</strong></td>
+                    <td><span class="mtag resample">Resampling</span></td>
+                    <td>Tạo mẫu synthetic từ k-NN</td>
+                    <td>Không trùng lặp, generalization tốt</td>
+                    <td>Overfitting ở biên, noise</td>
+                    <td><span class="metric-highlight metric-same">Trung bình</span></td>
+                    <td><span class="metric-highlight metric-up">Không</span></td>
+                    <td>⭐⭐</td>
+                </tr>
+                <tr>
+                    <td><strong>ADASYN</strong></td>
+                    <td><span class="mtag resample">Resampling</span></td>
+                    <td>SMOTE thích ứng theo density</td>
+                    <td>Focus vùng khó, tự động</td>
+                    <td>Noise hơn SMOTE</td>
+                    <td><span class="metric-highlight metric-same">Trung bình</span></td>
+                    <td><span class="metric-highlight metric-up">Không</span></td>
+                    <td>⭐⭐⭐</td>
+                </tr>
+                <tr>
+                    <td><strong>Borderline-SMOTE</strong></td>
+                    <td><span class="mtag resample">Resampling</span></td>
+                    <td>SMOTE chỉ trên đường biên</td>
+                    <td>Giảm noise, chính xác hơn</td>
+                    <td>Phức tạp hơn SMOTE</td>
+                    <td><span class="metric-highlight metric-up">Thấp</span></td>
+                    <td><span class="metric-highlight metric-up">Không</span></td>
+                    <td>⭐⭐⭐</td>
+                </tr>
+                <tr>
+                    <td><strong>SMOTE + Tomek Links</strong></td>
+                    <td><span class="mtag resample">Resampling</span></td>
+                    <td>SMOTE + xóa mẫu ở biên</td>
+                    <td>Làm sạch biên, tăng separation</td>
+                    <td>Phức tạp, slow</td>
+                    <td><span class="metric-highlight metric-up">Thấp</span></td>
+                    <td><span class="metric-highlight metric-same">Một phần</span></td>
+                    <td>⭐⭐⭐⭐</td>
+                </tr>
+                <tr>
+                    <td><strong>Class Weights</strong></td>
+                    <td><span class="mtag weight">Weight</span></td>
+                    <td>Gán weight cao cho minority</td>
+                    <td>Không thay đổi dữ liệu</td>
+                    <td>Cần tune, không phải lúc nào cũng tốt</td>
+                    <td><span class="metric-highlight metric-up">Thấp</span></td>
+                    <td><span class="metric-highlight metric-up">Không</span></td>
+                    <td>⭐⭐</td>
+                </tr>
+                <tr>
+                    <td><strong>Threshold Adjustment</strong></td>
+                    <td><span class="mtag threshold">Threshold</span></td>
+                    <td>Điều chỉnh ngưỡng decision</td>
+                    <td>Nhanh, kết hợp với probability</td>
+                    <td>Giảm Precision</td>
+                    <td><span class="metric-highlight metric-up">Thấp</span></td>
+                    <td><span class="metric-highlight metric-up">Không</span></td>
+                    <td>⭐</td>
+                </tr>
+                <tr>
+                    <td><strong>Ensemble (Balanced RF)</strong></td>
+                    <td><span class="mtag ensemble">Ensemble</span></td>
+                    <td>Under-sample mỗi tree + ensemble</td>
+                    <td>Hiệu quả cao, robust</td>
+                    <td>Phức tạp, chi phí tính toán</td>
+                    <td><span class="metric-highlight metric-up">Thấp</span></td>
+                    <td><span class="metric-highlight metric-same">Một phần</span></td>
+                    <td>⭐⭐⭐⭐</td>
+                </tr>
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    <!-- Section 5: SMOTE Deep Dive -->
+    <div id="smote-deep" class="section-intro">
+        <h2><span class="icon">🔬</span> 5. SMOTE — Đi sâu vào thuật toán</h2>
+        <p><strong>SMOTE (Synthetic Minority Over-sampling Technique)</strong> là phương pháp được sử dụng trong dự án này. Algorithm hoạt động như sau:</p>
+
+        <div class="formula-block">
+<strong>Bước 1:</strong> Chọn một mẫu x_i từ lớp thiểu số<br>
+<strong>Bước 2:</strong> Tìm k hàng xóm gần nhất (mặc định k=5) trong lớp thiểu số<br>
+<strong>Bước 3:</strong> Chọn ngẫu nhiên một hàng xóm x_nn<br>
+<strong>Bước 4:</strong> Tạo mẫu mới: x_new = x_i + λ × (x_nn - x_i), λ ∈ [0, 1] ngẫu nhiên<br><br>
+→ Mẫu mới nằm trên đoạn thẳng nối x_i và x_nn
+        </div>
+
+        <div class="flow-diagram">
+            <div class="flow-step">
+                <div class="step-icon">📦</div>
+                <div class="step-name">Dữ liệu gốc</div>
+                <div class="step-desc">Minority class<br>thiếu mẫu</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="border-color: var(--accent);">
+                <div class="step-icon">🔍</div>
+                <div class="step-name">Tìm k-NN</div>
+                <div class="step-desc">K=5 nearest<br>neighbors</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="border-color: var(--accent2);">
+                <div class="step-icon">✨</div>
+                <div class="step-name">Tạo synthetic</div>
+                <div class="step-desc">Nội suy tuyến<br>tính</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="border-color: var(--success);">
+                <div class="step-icon">✅</div>
+                <div class="step-name">Cân bằng</div>
+                <div class="step-desc">Minority =<br>Majority</div>
+            </div>
+        </div>
+
+        <div class="alert-info">
+            <h4>Tại sao SMOTE tốt hơn Random Over-Sampling?</h4>
+            <p>Random Over-Sampling đơn giản sao chép mẫu → bị overfitting vì mô hình thấy cùng 1 mẫu nhiều lần. SMOTE tạo mẫu mới bằng nội suy → mở rộng không gian quyết định của lớp thiểu số, giúp mô hình generalize tốt hơn.</p>
+        </div>
+    </div>
+
+    <!-- Section 6: Pipeline -->
+    <div id="pipeline" class="section-intro">
+        <h2><span class="icon">⚙️</span> 6. Pipeline SMOTE trong dự án này</h2>
+        <p>Trong dự án, SMOTE được tích hợp vào pipeline theo cách đúng chuẩn để tránh <strong>data leakage</strong>:</p>
+
+        <div class="flow-diagram">
+            <div class="flow-step">
+                <div class="step-icon">📊</div>
+                <div class="step-name">Split Data</div>
+                <div class="step-desc">80/20<br>Stratified</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="border-color: var(--accent);">
+                <div class="step-icon">🔄</div>
+                <div class="step-name">SMOTE</div>
+                <div class="step-desc">Chỉ trên<br>fold train</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="border-color: var(--accent2);">
+                <div class="step-icon">📏</div>
+                <div class="step-name">StandardScaler</div>
+                <div class="step-desc">Scale features<br>fit trên train</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="border-color: var(--warning);">
+                <div class="step-icon">🤖</div>
+                <div class="step-name">Classifier</div>
+                <div class="step-desc">5 models<br>SVM/KNN/DT/RF/XGB</div>
+            </div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-step" style="border-color: var(--success);">
+                <div class="step-icon">🎯</div>
+                <div class="step-name">Evaluate</div>
+                <div class="step-desc">Test fold<br>không bị touch</div>
+            </div>
+        </div>
+
+        <div class="alert-info">
+            <h4>Tại sao SMOTE phải chạy trong pipeline?</h4>
+            <p>Nếu fit SMOTE trên toàn bộ dữ liệu trước khi split → dữ liệu test bị "rò rỉ" vào quá trình training (data leakage). SMOTE phải chỉ chạy trên tập train trong mỗi fold của cross-validation.</p>
+        </div>
+
+        <div class="code-python" style="margin-top:16px;"><span class="comment"># Pipeline đúng cách — tránh data leakage</span>
+<span class="keyword">from</span> imblearn.pipeline <span class="keyword">import</span> Pipeline <span class="keyword">as</span> ImbPipeline
+<span class="keyword">from</span> imblearn.over_sampling <span class="keyword">import</span> SMOTE
+<span class="keyword">from</span> sklearn.preprocessing <span class="keyword">import</span> StandardScaler
+<span class="keyword">from</span> sklearn.svm <span class="keyword">import</span> SVC
+
+pipeline = ImbPipeline([
+    (<span class="string">'smote'</span>, SMOTE(k_neighbors=5, random_state=42)),
+    (<span class="string">'scaler'</span>, StandardScaler()),
+    (<span class="string">'clf'</span>, SVC(kernel='rbf', probability=True, random_state=42))
+])
+
+<span class="comment"># Cross-validation — SMOTE chạy riêng trong mỗi fold train</span>
+<span class="keyword">from</span> sklearn.model_selection <span class="keyword">import</span> StratifiedKFold, cross_validate
+
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+scores = cross_validate(pipeline, X, y, cv=cv, scoring=[<span class="string">'accuracy'</span>, <span class="string">'f1'</span>, <span class="string">'roc_auc'</span>])</div>
+    </div>
+
+    <!-- Section 7: Results -->
+    <div id="results" class="card">
+        <h2><span class="icon">📈</span> 7. Kết quả thực tế trên 3 dataset</h2>
+        <p style="color:var(--text-dim); font-size:0.85rem; margin-bottom:16px;">So sánh F1-Score (mean ± std) của 5 mô hình trên 3 dataset — tất cả đều dùng SMOTE trong pipeline.</p>
+
+        <!-- Dataset Tabs -->
+        <div class="dataset-tabs">
+            <button class="active" onclick="showDataset('diabetes')">Tiểu Đường</button>
+            <button onclick="showDataset('heart')">Tim Mạch</button>
+            <button onclick="showDataset('chronic')">Thận Mạn</button>
+        </div>
+
+        <!-- Diabetes -->
+        <div id="tab-diabetes" class="dataset-tab">
+            <div class="grid-4" style="margin-bottom:16px;">
+                <div class="stat"><div class="num">768</div><div class="label">Tổng mẫu</div></div>
+                <div class="stat"><div class="num danger">0.536</div><div class="label">Tỷ lệ min/max</div></div>
+                <div class="stat"><div class="num warning">500 vs 268</div><div class="label">Khỏe vs Bệnh</div></div>
+                <div class="stat"><div class="num success">SMOTE</div><div class="label">Phương pháp</div></div>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>Mô hình</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>ROC-AUC</th></tr>
+                </thead>
+                <tbody>
+                    {% set ranked = summaries.diabetes.cv_results | sort(attribute='f1 (mean)', reverse=True) %}
+                    {% for row in ranked %}
+                    <tr class="{{ 'best' if loop.first }}">
+                        <td><strong>{{ row["Model"] }}</strong></td>
+                        <td>{{ "%.4f"|format(row["accuracy (mean)"]) }} ± {{ "%.4f"|format(row["accuracy (std)"]) }}</td>
+                        <td>{{ "%.4f"|format(row["precision (mean)"]) }} ± {{ "%.4f"|format(row["precision (std)"]) }}</td>
+                        <td>{{ "%.4f"|format(row["recall (mean)"]) }} ± {{ "%.4f"|format(row["recall (std)"]) }}</td>
+                        <td><strong>{{ "%.4f"|format(row["f1 (mean)"]) }}</strong> ± {{ "%.4f"|format(row["f1 (std)"]) }}</td>
+                        <td>{{ "%.4f"|format(row["roc_auc (mean)"]) }} ± {{ "%.4f"|format(row["roc_auc (std)"]) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Heart -->
+        <div id="tab-heart" class="dataset-tab" style="display:none;">
+            <div class="grid-4" style="margin-bottom:16px;">
+                <div class="stat"><div class="num">1025</div><div class="label">Tổng mẫu</div></div>
+                <div class="stat"><div class="num success">0.949</div><div class="label">Tỷ lệ min/max</div></div>
+                <div class="stat"><div class="num success">499 vs 526</div><div class="label">Khỏe vs Bệnh</div></div>
+                <div class="stat"><div class="num success">SMOTE</div><div class="label">Phương pháp</div></div>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>Mô hình</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>ROC-AUC</th></tr>
+                </thead>
+                <tbody>
+                    {% set ranked = summaries.heart.cv_results | sort(attribute='f1 (mean)', reverse=True) %}
+                    {% for row in ranked %}
+                    <tr class="{{ 'best' if loop.first }}">
+                        <td><strong>{{ row["Model"] }}</strong></td>
+                        <td>{{ "%.4f"|format(row["accuracy (mean)"]) }} ± {{ "%.4f"|format(row["accuracy (std)"]) }}</td>
+                        <td>{{ "%.4f"|format(row["precision (mean)"]) }} ± {{ "%.4f"|format(row["precision (std)"]) }}</td>
+                        <td>{{ "%.4f"|format(row["recall (mean)"]) }} ± {{ "%.4f"|format(row["recall (std)"]) }}</td>
+                        <td><strong>{{ "%.4f"|format(row["f1 (mean)"]) }}</strong> ± {{ "%.4f"|format(row["f1 (std)"]) }}</td>
+                        <td>{{ "%.4f"|format(row["roc_auc (mean)"]) }} ± {{ "%.4f"|format(row["roc_auc (std)"]) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Chronic -->
+        <div id="tab-chronic" class="dataset-tab" style="display:none;">
+            <div class="grid-4" style="margin-bottom:16px;">
+                <div class="stat"><div class="num">203</div><div class="label">Tổng mẫu</div></div>
+                <div class="stat"><div class="num danger">0.637</div><div class="label">Tỷ lệ min/max</div></div>
+                <div class="stat"><div class="num warning">124 vs 79</div><div class="label">Khỏe vs Bệnh</div></div>
+                <div class="stat"><div class="num success">SMOTE</div><div class="label">Phương pháp</div></div>
+            </div>
+            <table>
+                <thead>
+                    <tr><th>Mô hình</th><th>Accuracy</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>ROC-AUC</th></tr>
+                </thead>
+                <tbody>
+                    {% set ranked = summaries.chronic.cv_results | sort(attribute='f1 (mean)', reverse=True) %}
+                    {% for row in ranked %}
+                    <tr class="{{ 'best' if loop.first }}">
+                        <td><strong>{{ row["Model"] }}</strong></td>
+                        <td>{{ "%.4f"|format(row["accuracy (mean)"]) }} ± {{ "%.4f"|format(row["accuracy (std)"]) }}</td>
+                        <td>{{ "%.4f"|format(row["precision (mean)"]) }} ± {{ "%.4f"|format(row["precision (std)"]) }}</td>
+                        <td>{{ "%.4f"|format(row["recall (mean)"]) }} ± {{ "%.4f"|format(row["recall (std)"]) }}</td>
+                        <td><strong>{{ "%.4f"|format(row["f1 (mean)"]) }}</strong> ± {{ "%.4f"|format(row["f1 (std)"]) }}</td>
+                        <td>{{ "%.4f"|format(row["roc_auc (mean)"]) }} ± {{ "%.4f"|format(row["roc_auc (std)"]) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Section 8: Charts -->
+    <div id="charts" class="card">
+        <h2><span class="icon">📉</span> 8. Biểu đồ so sánh hiệu suất</h2>
+        <p style="color:var(--text-dim); font-size:0.85rem; margin-bottom:16px;">So sánh F1-Score trung bình của 5 mô hình trên 3 dataset.</p>
+        <div id="chart-f1-compare" style="height:400px;"></div>
+
+        <div class="grid-2" style="margin-top:20px;">
+            <div>
+                <p style="color:var(--text-dim); font-size:0.85rem; margin-bottom:8px; text-align:center;">ROC-AUC trung bình</p>
+                <div id="chart-roc-compare" style="height:350px;"></div>
+            </div>
+            <div>
+                <p style="color:var(--text-dim); font-size:0.85rem; margin-bottom:8px; text-align:center;">Tỷ lệ mất cân bằng vs F1-Score tốt nhất</p>
+                <div id="chart-ratio-f1" style="height:350px;"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 9: Best Practices -->
+    <div id="best-practices" class="section-intro">
+        <h2><span class="icon">✅</span> 9. Best Practices & Lưu ý</h2>
+        <div class="grid-2">
+            <div>
+                <h3 style="color: var(--success); font-size: 0.95rem; margin-bottom: 12px;">Nên làm</h3>
+                <div class="do-item">
+                    <div class="dhead">Luôn split data trước khi resampling</div>
+                    <div class="ddesc">Dùng StratifiedKFold để giữ tỷ lệ lớp trong mỗi fold.</div>
+                </div>
+                <div class="do-item">
+                    <div class="dhead">Dùng imblearn.pipeline</div>
+                    <div class="ddesc">Kết hợp SMOTE + Classifier trong pipeline để tránh data leakage.</div>
+                </div>
+                <div class="do-item">
+                    <div class="dhead">Đánh giá bằng F1, Recall, ROC-AUC</div>
+                    <div class="ddesc">Accuracy không đáng tin với dữ liệu mất cân bằng.</div>
+                </div>
+                <div class="do-item">
+                    <div class="dhead">Thử nhiều phương pháp</div>
+                    <div class="ddesc">So sánh SMOTE, ADASYN, Class Weights để chọn tốt nhất.</div>
+                </div>
+                <div class="do-item">
+                    <div class="dhead">Phân tích Confusion Matrix</div>
+                    <div class="ddesc">Xem FN (False Negative) — bỏ sót bệnh nhân代价 cao nhất.</div>
+                </div>
+            </div>
+            <div>
+                <h3 style="color: var(--danger); font-size: 0.95rem; margin-bottom: 12px;">Không nên làm</h3>
+                <div class="dont-item">
+                    <div class="dhead">Không resample trên toàn bộ dữ liệu</div>
+                    <div class="ddesc">Gây data leakage — mô hình "thấy" dữ liệu test trong quá trình training.</div>
+                </div>
+                <div class="dont-item">
+                    <div class="dhead">Không dùng accuracy làm metric chính</div>
+                    <div class="ddesc">Mô hình dự đoán luôn "Khỏe" vẫn đạt accuracy cao.</div>
+                </div>
+                <div class="dont-item">
+                    <div class="dhead">Không dùng SMOTE khi dataset quá lớn</div>
+                    <div class="ddesc">SMOTE với dataset lớn sẽ rất chậm — consider under-sampling trước.</div>
+                </div>
+                <div class="dont-item">
+                    <div class="dhead">Khôngignore domain knowledge</div>
+                    <div class="ddesc">Trong y tế, missing disease (FN)代价 rất cao — ưu tiên Recall.</div>
+                </div>
+                <div class="dont-item">
+                    <div class="dhead">Không tune hyperparameter sau resampling</div>
+                    <div class="ddesc">Cần tune cả SMOTE params (k_neighbors) và classifier params.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 10: Code Examples -->
+    <div id="code" class="section-intro">
+        <h2><span class="icon">💻</span> 10. Code minh họa Python</h2>
+
+        <h3 style="color: var(--accent); font-size: 0.95rem; margin: 16px 0 10px;">Ví dụ 1: SMOTE cơ bản</h3>
+        <div class="code-python"><span class="keyword">from</span> imblearn.over_sampling <span class="keyword">import</span> SMOTE
+<span class="keyword">from</span> collections <span class="keyword">import</span> Counter
+
+<span class="comment"># Kiểm tra mất cân bằng</span>
+<span class="func">print</span>(f<span class="string">"Trước SMOTE: {Counter(y_train)}"</span>)
+
+<span class="comment"># Áp dụng SMOTE</span>
+smote = SMOTE(k_neighbors=5, random_state=42)
+X_resampled, y_resampled = smote.fit_resample(X_train, y_train)
+
+<span class="func">print</span>(f<span class="string">"Sau SMOTE: {Counter(y_resampled)}"</span>)
+<span class="comment"># Output: sau SMOTE: {0: 400, 1: 400} — cân bằng hoàn toàn</span></div>
+
+        <h3 style="color: var(--accent); font-size: 0.95rem; margin: 16px 0 10px;">Ví dụ 2: Pipeline đầy đủ với Cross-Validation</h3>
+        <div class="code-python"><span class="keyword">from</span> imblearn.pipeline <span class="keyword">import</span> Pipeline <span class="keyword">as</span> ImbPipeline
+<span class="keyword">from</span> imblearn.over_sampling <span class="keyword">import</span> SMOTE
+<span class="keyword">from</span> sklearn.preprocessing <span class="keyword">import</span> StandardScaler
+<span class="keyword">from</span> sklearn.ensemble <span class="keyword">import</span> RandomForestClassifier
+<span class="keyword">from</span> sklearn.model_selection <span class="keyword">import</span> StratifiedKFold, cross_validate
+<span class="keyword">import</span> numpy <span class="keyword">as</span> np
+
+<span class="comment"># Tạo pipeline</span>
+pipeline = ImbPipeline([
+    (<span class="string">'smote'</span>, SMOTE(k_neighbors=5, random_state=42)),
+    (<span class="string">'scaler'</span>, StandardScaler()),
+    (<span class="string">'clf'</span>, RandomForestClassifier(n_estimators=100, random_state=42))
+])
+
+<span class="comment"># Cross-validation với StratifiedKFold</span>
+cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+scoring = [<span class="string">'accuracy'</span>, <span class="string">'precision'</span>, <span class="string">'recall'</span>, <span class="string">'f1'</span>, <span class="string">'roc_auc'</span>]
+scores = cross_validate(pipeline, X, y, cv=cv, scoring=scoring)
+
+<span class="comment"># In kết quả</span>
+<span class="keyword">for</span> metric <span class="keyword">in</span> scoring:
+    <span class="func">print</span>(f<span class="string">"{metric}: {np.mean(scores[f'test_{metric}']):.4f} ± {np.std(scores[f'test_{metric}']):.4f}"</span>)</div>
+
+        <h3 style="color: var(--accent); font-size: 0.95rem; margin: 16px 0 10px;">Ví dụ 3: So sánh nhiều phương pháp</h3>
+        <div class="code-python"><span class="keyword">from</span> imblearn.over_sampling <span class="keyword">import</span> SMOTE, ADASYN, BorderlineSMOTE
+<span class="keyword">from</span> imblearn.under_sampling <span class="keyword">import</span> RandomUnderSampler, TomekLinks
+<span class="keyword">from</span> imblearn.combine <span class="keyword">import</span> SMOTETomek
+
+methods = {
+    <span class="string">'No Resampling'</span>: <span class="keyword">None</span>,
+    <span class="string">'Random Over'</span>: RandomOverSampler(random_state=42),
+    <span class="string">'Random Under'</span>: RandomUnderSampler(random_state=42),
+    <span class="string">'SMOTE'</span>: SMOTE(k_neighbors=5, random_state=42),
+    <span class="string">'ADASYN'</span>: ADASYN(random_state=42),
+    <span class="string">'Borderline-SMOTE'</span>: BorderlineSMOTE(random_state=42),
+    <span class="string">'SMOTE + Tomek'</span>: SMOTETomek(random_state=42),
+}
+
+<span class="keyword">for</span> name, resampler <span class="keyword">in</span> methods.items():
+    <span class="keyword">if</span> resampler <span class="keyword">is</span> <span class="keyword">None</span>:
+        X_res, y_res = X_train, y_train
+    <span class="keyword">else</span>:
+        X_res, y_res = resampler.fit_resample(X_train, y_train)
+
+    <span class="comment"># Train và evaluate</span>
+    pipeline = ImbPipeline([
+        (<span class="string">'scaler'</span>, StandardScaler()),
+        (<span class="string">'clf'</span>, RandomForestClassifier(random_state=42))
+    ])
+    scores = cross_validate(pipeline, X_res, y_res, cv=5, scoring=<span class="string">'f1'</span>)
+    <span class="func">print</span>(f<span class="string">"{name}: F1 = {np.mean(scores['test_score']):.4f}"</span>)</div>
+
+        <h3 style="color: var(--accent); font-size: 0.95rem; margin: 16px 0 10px;">Ví dụ 4: Phân tích threshold</h3>
+        <div class="code-python"><span class="keyword">from</span> sklearn.metrics <span class="keyword">import</span> precision_recall_curve, f1_score
+<span class="keyword">import</span> numpy <span class="keyword">as</span> np
+
+<span class="comment"># Train pipeline</span>
+pipeline.fit(X_train_smote, y_train_smote)
+y_proba = pipeline.predict_proba(X_test)[:, 1]
+
+<span class="comment"># Tìm threshold tốt nhất cho F1</span>
+precisions, recalls, thresholds = precision_recall_curve(y_test, y_proba)
+f1_scores = 2 * (precisions * recalls) / (precisions + recalls + 1e-8)
+best_idx = np.argmax(f1_scores)
+best_threshold = thresholds[best_idx]
+
+<span class="func">print</span>(f<span class="string">"Threshold tốt nhất: {best_threshold:.3f}"</span>)
+<span class="func">print</span>(f<span class="string">"F1 tại threshold đó: {f1_scores[best_idx]:.4f}"</span>)
+
+<span class="comment"># Áp dụng threshold mới</span>
+y_pred_new = (y_proba >= best_threshold).astype(int)</div>
+    </div>
+
+    <!-- Footer -->
+    <p style="text-align:center; color:var(--text-dim); margin-top:30px; font-size:0.8rem;">
+        Xử Lý Mất Cân Bằng Dữ Liệu — ML Dashboard | Lớp Trí Tuệ Nhân Tạo
+    </p>
+</div>
+
+<script>
+// Dataset tabs
+function showDataset(ds) {
+    document.querySelectorAll('.dataset-tab').forEach(t => t.style.display = 'none');
+    document.querySelectorAll('.dataset-tabs button').forEach(b => b.classList.remove('active'));
+    document.getElementById('tab-' + ds).style.display = 'block';
+    event.target.classList.add('active');
+}
+
+// Chart 1: F1-Score Comparison
+const diabetesF1 = {{ chart_data.diabetes.f1 | tojson }};
+const heartF1 = {{ chart_data.heart.f1 | tojson }};
+const chronicF1 = {{ chart_data.chronic.f1 | tojson }};
+const modelNames = {{ chart_data.diabetes.models | tojson }};
+
+Plotly.newPlot('chart-f1-compare', [
+    { x: modelNames, y: diabetesF1, name: 'Tiểu Đường', type: 'bar', marker: { color: '#f87171' } },
+    { x: modelNames, y: heartF1, name: 'Tim Mạch', type: 'bar', marker: { color: '#38bdf8' } },
+    { x: modelNames, y: chronicF1, name: 'Thận Mạn', type: 'bar', marker: { color: '#4ade80' } },
+], {
+    title: 'F1-Score trung bình — 5 mô hình × 3 dataset',
+    barmode: 'group',
+    paper_bgcolor: '#1e293b', plot_bgcolor: '#1e293b',
+    font: { color: '#e2e8f0', size: 12 },
+    xaxis: { title: 'Mô hình' },
+    yaxis: { title: 'F1-Score', range: [0, 1.05] },
+    legend: { x: 0.01, y: 0.99 },
+    margin: { l: 50, r: 20, t: 40, b: 40 },
+});
+
+// Chart 2: ROC-AUC Comparison
+const diabetesAUC = {{ chart_data.diabetes.roc_auc | tojson }};
+const heartAUC = {{ chart_data.heart.roc_auc | tojson }};
+const chronicAUC = {{ chart_data.chronic.roc_auc | tojson }};
+
+Plotly.newPlot('chart-roc-compare', [
+    { x: modelNames, y: diabetesAUC, name: 'Tiểu Đường', type: 'scatter', mode: 'lines+markers', line: { color: '#f87171', width: 2 }, marker: { size: 8 } },
+    { x: modelNames, y: heartAUC, name: 'Tim Mạch', type: 'scatter', mode: 'lines+markers', line: { color: '#38bdf8', width: 2 }, marker: { size: 8 } },
+    { x: modelNames, y: chronicAUC, name: 'Thận Mạn', type: 'scatter', mode: 'lines+markers', line: { color: '#4ade80', width: 2 }, marker: { size: 8 } },
+], {
+    paper_bgcolor: '#1e293b', plot_bgcolor: '#1e293b',
+    font: { color: '#e2e8f0', size: 11 },
+    xaxis: { title: 'Mô hình' },
+    yaxis: { title: 'ROC-AUC', range: [0.6, 1.05] },
+    legend: { x: 0.01, y: 0.99, font: { size: 10 } },
+    margin: { l: 50, r: 20, t: 20, b: 40 },
+});
+
+// Chart 3: Ratio vs Best F1
+const ratios = [
+    {{ chart_data.diabetes.ratio }},
+    {{ chart_data.heart.ratio }},
+    {{ chart_data.chronic.ratio }}
+];
+const bestF1s = [
+    {{ chart_data.diabetes.best_f1 }},
+    {{ chart_data.heart.best_f1 }},
+    {{ chart_data.chronic.best_f1 }}
+];
+const dsNames = ['Tiểu Đường', 'Tim Mạch', 'Thận Mạn'];
+const dsColors = ['#f87171', '#38bdf8', '#4ade80'];
+
+Plotly.newPlot('chart-ratio-f1', [{
+    x: ratios, y: bestF1s,
+    text: dsNames, textposition: 'top center',
+    mode: 'markers+text', type: 'scatter',
+    marker: { size: 20, color: dsColors, line: { width: 2, color: '#e2e8f0' } },
+    textfont: { size: 11, color: '#e2e8f0' },
+}], {
+    paper_bgcolor: '#1e293b', plot_bgcolor: '#1e293b',
+    font: { color: '#e2e8f0', size: 11 },
+    xaxis: { title: 'Tỷ lệ min/max (mất cân bằng)', range: [0.4, 1.05] },
+    yaxis: { title: 'F1-Score tốt nhất', range: [0.6, 1.05] },
+    margin: { l: 50, r: 20, t: 20, b: 40 },
+    annotations: [{
+        x: 0.5, y: 0.05, xref: 'paper', yref: 'paper',
+        text: '← Mất cân bằng nặng | Cân bằng →',
+        showarrow: false, font: { size: 10, color: '#94a3b8' }
+    }]
+});
+</script>
+</body>
+</html>
